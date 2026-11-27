@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>力量训练与饮食记录工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#0d9488',
+              600: '#0f766e',
+              700: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 隐藏滚动条但保留滚动能力 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 移动端底部导航安全区 */
+    .pb-safe { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    @media (min-width: 768px) {
+      .pb-safe { padding-bottom: 2.5rem; }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+  <!-- 桌面端左侧导航栏 -->
+  <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-slate-200 fixed inset-y-0 left-0 z-30">
+    <div class="p-6 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="dumbbell" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-slate-900 text-base leading-tight">训练与饮食工作台</h1>
+        <p class="text-xs text-slate-500 mt-0.5">通用记录与科学渐进工具</p>
+      </div>
+    </div>
+    <nav class="flex-1 p-4 space-y-1.5" id="desktop-nav">
+      <!-- 动态渲染导航项 -->
+    </nav>
+    <div class="p-4 m-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500 leading-relaxed">
+      <p class="font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+        <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-brand-600"></i> 自主设定声明
+      </p>
+      所有训练与饮食目标均由用户自主设定。若存在低体重或持续肠胃不适，请在医生或注册营养师指导下调整方案。
+    </div>
+  </aside>
+
+  <!-- 移动端顶部栏 -->
+  <header class="md:hidden bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center">
+        <i data-lucide="dumbbell" class="w-4 h-4"></i>
+      </div>
+      <span class="font-bold text-slate-900 text-sm">力量训练与饮食工作台</span>
+    </div>
+    <button onclick="openTimerDrawer()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold border border-brand-200">
+      <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+      <span id="mobile-timer-badge">休息计时</span>
+    </button>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 md:ml-64 p-4 md:p-8 max-w-6xl w-full mx-auto pb-safe">
+    <div id="app-content">
+      <!-- 动态渲染当前模块 -->
+    </div>
+  </main>
+
+  <!-- 移动端底部导航栏 -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center px-1 py-1.5" id="mobile-nav">
+    <!-- 动态渲染导航项 -->
+  </nav>
+
+  <!-- 悬浮组间休息计时器条（桌面端右下角 / 移动端可展开） -->
+  <div id="timer-widget" class="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-700 p-4 w-72 transition-all duration-200 hidden">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+        <i data-lucide="timer" class="w-4 h-4 text-brand-400"></i> 组间休息倒计时
+      </span>
+      <button onclick="toggleTimerWidget(false)" class="text-slate-400 hover:text-white p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="text-center my-2">
+      <div id="timer-display" class="text-4xl font-bold tracking-wider font-mono text-white">02:00</div>
+    </div>
+    <div class="grid grid-cols-4 gap-1.5 my-3">
+      <button onclick="setTimerSeconds(60)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">60s</button>
+      <button onclick="setTimerSeconds(90)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">90s</button>
+      <button onclick="setTimerSeconds(120)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">120s</button>
+      <button onclick="setTimerSeconds(180)" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">180s</button>
+    </div>
+    <div class="flex gap-2">
+      <button id="timer-toggle-btn" onclick="toggleTimerRun()" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 font-semibold text-sm transition">开始</button>
+      <button onclick="resetTimer()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">重置</button>
+    </div>
+  </div>
+
+  <!-- 通用弹窗容器（替代 alert / confirm 及动作替换/编辑弹窗） -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-slate-900 text-base">提示</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto text-sm text-slate-600"></div>
+      <div id="modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 轻量 Toast 提示 -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 默认数据与常量定义（通用运动科学与营养参考，非个性化医疗处方）
+ * ============================================================================
+ */
+const STORAGE_KEY = 'fit_workbench_state_v1';
+
+const DEFAULT_WARMUPS = [
+  { id: 'w1', name: '慢走或原地踏步', target: '3～5 分钟', seconds: 240, done: false },
+  { id: 'w2', name: '肩关节前后绕环', target: '前后各 10 次', seconds: 0, done: false },
+  { id: 'w3', name: '弹力带水平拉开', target: '12 次（低阻力）', seconds: 0, done: false },
+  { id: 'w4', name: '弹力带肩外旋', target: '12 次（低阻力）', seconds: 0, done: false },
+  { id: 'w5', name: '站姿胸椎旋转（可选）', target: '每侧 8 次', seconds: 0, done: false },
+  { id: 'w6', name: '站姿髋关节绕环', target: '每侧 8 次', seconds: 0, done: false },
+  { id: 'w7', name: '站姿踝关节动态活动', target: '每侧 10 次', seconds: 0, done: false },
+  { id: 'w8', name: '徒手早安式', target: '10 次', seconds: 0, done: false },
+  { id: 'w9', name: '徒手深蹲', target: '10 次', seconds: 0, done: false },
+];
+
+const DEFAULT_COOLDOWNS = [
+  { id: 'c1', name: '缓慢走动放松', target: '3～5 分钟', seconds: 180, done: false },
+  { id: 'c2', name: '站姿胸部拉伸（可选）', target: '15～20 秒', seconds: 20, done: false },
+  { id: 'c3', name: '站姿背部拉伸（可选）', target: '15～20 秒', seconds: 20, done: false },
+  { id: 'c4', name: '站姿股四头肌拉伸（可选）', target: '每侧 15～20 秒', seconds: 35, done: false },
+  { id: 'c5', name: '站姿腘绳肌拉伸（可选）', target: '每侧 15～20 秒', seconds: 35, done: false },
+];
+
+const EXERCISE_ALTERNATIVES = {
+  'ex_squat': [
+    { name: '哑铃酒杯深蹲', desc: '躯干更直立、对下背压力小，适合恢复期找回下肢发力感。' },
+    { name: '哈克深蹲（器械）', desc: '固定轨迹、背部有靠垫支撑，下肢刺激集中且稳定性高。' },
+    { name: '倒蹬腿举（Leg Press）', desc: '几乎无脊柱轴向负重，适合下背易疲劳或核心力量恢复阶段。' }
+  ],
+  'ex_bench': [
+    { name: '杠铃卧推', desc: '经典水平推复合动作，便于以小幅度（2%～5%）精确递增重量。' },
+    { name: '哑铃卧推', desc: '肩关节活动轨迹更自由，有助于改善左右侧发力不均。' },
+    { name: '坐姿器械推胸', desc: '轨迹固定、安全性高，无需保护者即可安心接近目标 RIR。' }
+  ],
+  'ex_rdl': [
+    { name: '罗马尼亚硬拉', desc: '强化腘绳肌与臀部髋铰链模式，注意保持脊柱中立。' },
+    { name: '哑铃罗马尼亚硬拉', desc: '重心更贴近身体，上手门槛低，适合初期打磨屈髋动作。' },
+    { name: '俯卧/坐姿腿弯举', desc: '孤立刺激腘绳肌，若当天腰背较紧可作为低疲劳替代。' }
+  ],
+  'ex_row': [
+    { name: '坐姿绳索划船', desc: '水平拉基础动作，锻炼中背部肌群，注意避免借力后仰。' },
+    { name: '胸垫支撑划船（器械）', desc: '胸部有支撑垫，大幅减少下背代偿，接在硬拉之后非常友好。' },
+    { name: '单臂哑铃划船', desc: '一手扶凳支撑，方便专注单侧背阔肌收缩与伸展。' }
+  ],
+  'ex_pulldown': [
+    { name: '高位下拉', desc: '垂直拉经典动作，易于控制重量与顶峰收缩。' },
+    { name: '器械辅助引体向上', desc: '闭链动作，有助于逐步过渡到自重引体。' },
+    { name: '对握高位下拉', desc: '掌心相对握法，对肩关节和肘关节压力通常更小。' }
+  ],
+  'ex_lateral': [
+    { name: '哑铃侧平举', desc: '针对三角肌中束，重量宜轻、避免耸肩借力。' },
+    { name: '龙门架单臂绳索侧平举', desc: '全程张力更均匀，底部也有持续阻力。' },
+    { name: '器械侧平举', desc: '轨迹固定，更容易孤立感受肩中束发力。' }
+  ]
+};
+
+const DEFAULT_EXERCISES = [
+  {
+    id: 'ex_squat',
+    name: '哑铃酒杯深蹲',
+    warmupCue: '轻重量 × 8 次（约正式重量 40%～60%）',
+    targetSets: 2,
+    repMin: 10,
+    repMax: 12,
+    targetRirMin: 2,
+    targetRirMax: 4,
+    restSeconds: 150,
+    cue: '双脚略宽于肩，脚尖微外展；下蹲时吸气、起身发力时呼气，避免长时间屏气。'
+  },
+  {
+    id: 'ex_bench',
+    name: '杠铃卧推',
+    warmupCue: '空杆或轻重量 × 8 次，必要时增加 1 组',
+    targetSets: 2,
+    repMin: 8,
+    repMax: 12,
+    targetRirMin: 2,
+    targetRirMax: 4,
+    restSeconds: 150,
+    cue: '肩胛骨微微后缩下沉，落杆至下胸位置；下放吸气、推起呼气，控制节奏不反弹。'
+  },
+  {
+    id: 'ex_rdl',
+    name: '罗马尼亚硬拉',
+    warmupCue: '轻重量 × 8 次，重点找屈髋与腘绳肌拉伸感',
+    targetSets: 2,
+    repMin: 8,
+    repMax: 12,
+    targetRirMin: 2,
+    targetRirMax: 4,
+    restSeconds: 150,
+    cue: '膝盖微屈锁定角度，臀部向后推，杠铃/哑铃贴近大腿前侧下放；起身时臀部发力呼气。'
+  },
+  {
+    id: 'ex_row',
+    name: '坐姿绳索划船 / 胸垫划船',
+    warmupCue: '轻重量 × 10 次，激活中背部',
+    targetSets: 2,
+    repMin: 10,
+    repMax: 12,
+    targetRirMin: 2,
+    targetRirMax: 4,
+    restSeconds: 120,
+    cue: '挺胸沉肩，由手肘向后带动拉向腹部；若硬拉后下背发紧，优先选胸垫支撑划船。'
+  },
+  {
+    id: 'ex_pulldown',
+    name: '高位下拉',
+    warmupCue: '轻重量 × 10 次，感受肩胛下沉',
+    targetSets: 2,
+    repMin: 10,
+    repMax: 12,
+    targetRirMin: 2,
+    targetRirMax: 4,
+    restSeconds: 120,
+    cue: '先下沉肩胛再屈肘下拉至锁骨附近；下拉呼气、缓慢还原吸气，避免大幅后仰借力。'
+  },
+  {
+    id: 'ex_lateral',
+    name: '哑铃侧平举',
+    warmupCue: '轻重量 × 8 次（可选）',
+    targetSets: 2,
+    repMin: 12,
+    repMax: 15,
+    targetRirMin: 2,
+    targetRirMax: 3,
+    restSeconds: 90,
+    cue: '身体微前倾，手肘微屈向两侧偏前约 30° 抬起至肩高；抬起呼气、控制下放吸气。'
+  }
+];
+
+const DEFAULT_WEEKLY_PLAN = [
+  { week: '第 1 周', freq: '2～3 次', sets: '1～2 组/动作', rir: '4～5', note: '找回动作模式，避免过度酸痛' },
+  { week: '第 2 周', freq: '3 次', sets: '2 组/动作', rir: '3～4', note: '稳定训练节奏与呼吸配合' },
+  { week: '第 3 周', freq: '3～4 次', sets: '2 组/动作', rir: '3', note: '优先把每组次数推向区间上限' },
+  { week: '第 4 周', freq: '3～4 次', sets: '2 组/动作', rir: '2～3', note: '达标后可按 2%～5% 小幅递增重量' },
+];
+
+// 常见中式与健身食材参考库（每 100g 或常见单份近似值）
+const FOOD_DB = [
+  { name: '熟白米饭', unit: '100g', kcal: 116, c: 25.9, p: 2.6, f: 0.3 },
+  { name: '熟白米饭（中碗）', unit: '200g', kcal: 232, c: 51.8, p: 5.2, f: 0.6 },
+  { name: '煮面条（熟）', unit: '100g', kcal: 110, c: 24.0, p: 3.0, f: 0.5 },
+  { name: '白面馒头', unit: '100g', kcal: 223, c: 47.0, p: 7.0, f: 1.1 },
+  { name: '即食燕麦片（干）', unit: '50g', kcal: 188, c: 33.0, p: 6.5, f: 3.5 },
+  { name: '鸡胸肉（熟）', unit: '100g', kcal: 165, c: 0, p: 31.0, f: 3.6 },
+  { name: '全鸡蛋（水煮/蒸）', unit: '1个(约50g)', kcal: 72, c: 0.6, p: 6.3, f: 4.8 },
+  { name: '瘦牛肉（熟）', unit: '100g', kcal: 190, c: 0, p: 28.0, f: 8.0 },
+  { name: '北豆腐/老豆腐', unit: '100g', kcal: 98, c: 2.0, p: 10.0, f: 5.0 },
+  { name: '纯牛奶', unit: '250ml', kcal: 150, c: 12.0, p: 8.0, f: 8.0 },
+  { name: '无乳糖牛奶/舒化奶', unit: '250ml', kcal: 145, c: 12.0, p: 7.5, f: 7.5 },
+  { name: '分离乳清蛋白粉（WPI）', unit: '1勺(30g)', kcal: 115, c: 1.5, p: 25.0, f: 0.5 },
+  { name: '浓缩乳清蛋白粉（WPC）', unit: '1勺(30g)', kcal: 120, c: 3.0, p: 23.0, f: 1.8 },
+  { name: '香蕉（去皮）', unit: '1根(约120g)', kcal: 107, c: 27.4, p: 1.3, f: 0.4 },
+  { name: '蒸红薯/紫薯', unit: '100g', kcal: 90, c: 21.0, p: 1.6, f: 0.2 },
+  { name: '全麦面包', unit: '2片(约70g)', kcal: 175, c: 31.0, p: 7.0, f: 2.5 },
+  { name: '清蒸鱼/巴沙鱼', unit: '100g', kcal: 105, c: 0, p: 20.0, f: 2.5 },
+  { name: '原味坚果', unit: '15g', kcal: 95, c: 3.0, p: 3.0, f: 8.5 },
+];
+
+const GI_OPTIONS = [
+  { value: '舒适', label: '舒适', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: '轻度打嗝', label: '轻度打嗝', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { value: '腹胀', label: '腹胀', color: 'bg-orange-50 text-orange-700 border-orange-200' },
+  { value: '腹痛', label: '腹痛', color: 'bg-rose-50 text-rose-700 border-rose-200' },
+  { value: '腹泻', label: '腹泻', color: 'bg-red-50 text-red-700 border-red-200' },
+];
+
+const MEAL_TYPES = ['早餐', '午餐', '练前加餐', '练后加餐', '晚餐', '其他加餐'];
+
+/**
+ * ============================================================================
+ * 2. 状态管理与本地存储
+ * ============================================================================
+ */
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getInitialState() {
+  return {
+    activeTab: 'dashboard',
+    selectedDate: getTodayStr(),
+    selectedExerciseId: 'ex_squat',
+    // 训练模板（完全可编辑）
+    warmups: JSON.parse(JSON.stringify(DEFAULT_WARMUPS)),
+    exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES)),
+    cooldowns: JSON.parse(JSON.stringify(DEFAULT_COOLDOWNS)),
+    weeklyPlan: JSON.parse(JSON.stringify(DEFAULT_WEEKLY_PLAN)),
+    // 当前正在记录的训练草稿
+    currentSession: {}, // { exId: [{ weight: '', reps: '', rir: '', done: false }] }
+    // 历史训练记录
+    workoutHistory: [], // [{ id, date, timestamp, totalVolume, setsCount, exercises: [...] }]
+    // 体重记录
+    weightLogs: [], // [{ date, weight }]
+    // 每日状态自检（按日期）
+    dailyCheckins: {}, // { 'YYYY-MM-DD': { sleep: 8, fatigue: 2, gi: '舒适', note: '' } }
+    // 每日饮食目标（默认留空，由用户自主设定）
+    nutritionTargets: { kcal: '', carbs: '', protein: '', fat: '' },
+    // 每日饮食日志（按日期）
+    nutritionLogs: {} // { 'YYYY-MM-DD': [{ id, mealType, time, workoutGap, foodName, kcal, c, p, f, gi, note }] }
+  };
+}
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getInitialState();
+    const parsed = JSON.parse(raw);
+    return { ...getInitialState(), ...parsed };
+  } catch (e) {
+    console.error('读取本地数据失败:', e);
+    return getInitialState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('本地存储空间不足，请导出备份', 'error');
+  }
+}
+
+// 确保当前训练草稿与模板同步
+function ensureCurrentSession() {
+  state.exercises.forEach(ex => {
+    if (!state.currentSession[ex.id] || state.currentSession[ex.id].length !== ex.targetSets) {
+      const existing = state.currentSession[ex.id] || [];
+      const arr = [];
+      for (let i = 0; i < ex.targetSets; i++) {
+        arr.push(existing[i] || { weight: '', reps: '', rir: '', done: false });
+      }
+      state.currentSession[ex.id] = arr;
+    }
+  });
+}
+
+/**
+ * ============================================================================
+ * 3. 通用 UI 工具：Toast、自定义弹窗、Web Audio 计时器
+ * ============================================================================
+ */
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const colors = type === 'error'
+    ? 'bg-rose-600 text-white'
+    : type === 'warn'
+    ? 'bg-amber-600 text-white'
+    : 'bg-slate-900 text-white';
+  el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-0 opacity-100`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('opacity-0', '-translate-y-2');
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
+function openModal(title, bodyHtml, footerHtml = '') {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-footer').innerHTML = footerHtml || `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-medium hover:bg-slate-300">关闭</button>`;
+  document.getElementById('modal-overlay').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+// Web Audio 提示音（无需外部音频文件）
+function playBeep() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+  } catch (e) {}
+}
+
+// 组间休息倒计时逻辑
+let timerTotal = 120;
+let timerRemaining = 120;
+let timerInterval = null;
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function updateTimerUI() {
+  const str = formatTime(timerRemaining);
+  const disp = document.getElementById('timer-display');
+  const badge = document.getElementById('mobile-timer-badge');
+  const btn = document.getElementById('timer-toggle-btn');
+  if (disp) disp.textContent = str;
+  if (badge) badge.textContent = timerInterval ? str : '休息计时';
+  if (btn) btn.textContent = timerInterval ? '暂停' : '开始';
+}
+
+function toggleTimerWidget(show) {
+  const w = document.getElementById('timer-widget');
+  if (show === true) w.classList.remove('hidden');
+  else if (show === false) w.classList.add('hidden');
+  else w.classList.toggle('hidden');
+}
+
+function openTimerDrawer() {
+  toggleTimerWidget(true);
+}
+
+function setTimerSeconds(sec, autoStart = false) {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerTotal = sec;
+  timerRemaining = sec;
+  toggleTimerWidget(true);
+  updateTimerUI();
+  if (autoStart) toggleTimerRun();
+}
+
+function toggleTimerRun() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  } else {
+    if (timerRemaining <= 0) timerRemaining = timerTotal;
+    timerInterval = setInterval(() => {
+      timerRemaining--;
+      updateTimerUI();
+      if (timerRemaining <= 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerUI();
+        playBeep();
+        showToast('组间休息结束，准备下一组！', 'success');
+      }
+    }, 1000);
+  }
+  updateTimerUI();
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerRemaining = timerTotal;
+  updateTimerUI();
+}
+
+/**
+ * ============================================================================
+ * 4. 导航渲染与路由切换
+ * ============================================================================
+ */
+const NAV_ITEMS = [
+  { id: 'dashboard', label: '概览', icon: 'layout-dashboard' },
+  { id: 'workout', label: '训练执行', icon: 'dumbbell' },
+  { id: 'progression', label: '渐进分析', icon: 'trending-up' },
+  { id: 'nutrition', label: '饮食与肠胃', icon: 'utensils' },
+  { id: 'data', label: '数据管理', icon: 'database' },
+];
+
+function switchTab(tabId) {
+  state.activeTab = tabId;
+  saveState();
+  renderNav();
+  renderCurrentTab();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderNav() {
+  const desktopNav = document.getElementById('desktop-nav');
+  const mobileNav = document.getElementById('mobile-nav');
+
+  desktopNav.innerHTML = NAV_ITEMS.map(item => {
+    const active = state.activeTab === item.id;
+    return `
+      <button onclick="switchTab('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-slate-600 hover:bg-slate-100'}">
+        <i data-lucide="${item.icon}" class="w-4 h-4 ${active ? 'text-brand-600' : 'text-slate-400'}"></i>
+        <span>${item.label}</span>
+      </button>
+    `;
+  }).join('');
+
+  mobileNav.innerHTML = NAV_ITEMS.map(item => {
+    const active = state.activeTab === item.id;
+    return `
+      <button onclick="switchTab('${item.id}')" class="flex-1 flex flex-col items-center justify-center py-1.5 rounded-xl transition ${active ? 'text-brand-600 font-semibold' : 'text-slate-500'}">
+        <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px]">${item.label}</span>
+      </button>
+    `;
+  }).join('');
+
+  lucide.createIcons();
+}
+
+function renderCurrentTab() {
+  const container = document.getElementById('app-content');
+  if (state.activeTab === 'dashboard') container.innerHTML = renderDashboard();
+  else if (state.activeTab === 'workout') container.innerHTML = renderWorkout();
+  else if (state.activeTab === 'progression') container.innerHTML = renderProgression();
+  else if (state.activeTab === 'nutrition') container.innerHTML = renderNutrition();
+  else if (state.activeTab === 'data') container.innerHTML = renderData();
+  lucide.createIcons();
+}
+
+/**
+ * ============================================================================
+ * 5. 模块一：仪表盘与状态自检
+ * ============================================================================
+ */
+function getWeekStats() {
+  const now = new Date();
+  const day = now.getDay() || 7; // 周一=1 ... 周日=7
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - day + 1);
+  monday.setHours(0, 0, 0, 0);
+
+  let count = 0;
+  let volume = 0;
+  state.workoutHistory.forEach(w => {
+    const d = new Date(w.date);
+    if (d >= monday) {
+      count++;
+      volume += Number(w.totalVolume) || 0;
+    }
+  });
+  return { count, volume };
+}
+
+function renderWeightChartSVG() {
+  const logs = [...state.weightLogs].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+  if (logs.length < 2) {
+    return `<div class="h-44 flex flex-col items-center justify-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
+      <i data-lucide="line-chart" class="w-6 h-6 mb-1.5 opacity-60"></i>
+      <p>记录至少 2 次体重后将自动绘制趋势折线图</p>
+    </div>`;
+  }
+  const weights = logs.map(l => Number(l.weight));
+  const minW = Math.min(...weights) - 0.5;
+  const maxW = Math.max(...weights) + 0.5;
+  const range = maxW - minW || 1;
+  const width = 500, height = 160, padX = 32, padY = 20;
+
+  const points = logs.map((l, idx) => {
+    const x = padX + (idx / (logs.length - 1)) * (width - padX * 2);
+    const y = height - padY - ((Number(l.weight) - minW) / range) * (height - padY * 2);
+    return { x, y, ...l };
+  });
+
+  const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const areaD = `${pathD} L ${points[points.length - 1].x.toFixed(1)} ${height - padY} L ${points[0].x.toFixed(1)} ${height - padY} Z`;
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="w-full h-44 overflow-visible">
+      <defs>
+        <linearGradient id="weightGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0d9488" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#0d9488" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaD}" fill="url(#weightGrad)" />
+      <path d="${pathD}" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      ${points.map(p => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#ffffff" stroke="#0d9488" stroke-width="2.5" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10" fill="#334155" font-weight="600">${p.weight}</text>
+        <text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" font-size="9" fill="#94a3b8">${p.date.slice(5)}</text>
+      `).join('')}
+    </svg>
+  `;
+}
+
+function renderDashboard() {
+  const today = getTodayStr();
+  const weekStats = getWeekStats();
+  const checkin = state.dailyCheckins[today] || { sleep: '', fatigue: 2, gi: '舒适', note: '' };
+  const todayMeals = state.nutritionLogs[today] || [];
+  const todayKcal = todayMeals.reduce((sum, m) => sum + (Number(m.kcal) || 0), 0);
+  const targetKcal = Number(state.nutritionTargets.kcal) || 0;
+  const latestWeight = state.weightLogs.length
+    ? [...state.weightLogs].sort((a, b) => b.date.localeCompare(a.date))[0]
+    : null;
+
+  // 状态自检温和提示逻辑
+  const isLowSleep = checkin.sleep !== '' && Number(checkin.sleep) < 6.5;
+  const isHighFatigue = Number(checkin.fatigue) >= 4;
+  const isGiUncomfortable = checkin.gi === '腹痛' || checkin.gi === '腹泻' || checkin.gi === '腹胀';
+  const showGentleAlert = isLowSleep || isHighFatigue || isGiUncomfortable;
+
+  return `
+    <div class="space-y-6">
+      <!-- 顶部标题与自主设定声明 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">数据概览</h2>
+          <p class="text-sm text-slate-500 mt-0.5">今天是 ${today} · 循序渐进，倾听身体反馈</p>
+        </div>
+        <button onclick="switchTab('workout')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+          <i data-lucide="play" class="w-4 h-4"></i> 进入今日训练
+        </button>
+      </div>
+
+      <!-- 移动端/通用声明条 -->
+      <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900 flex items-start gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+        <p class="leading-relaxed">本工作台为通用健身与饮食记录工具，所有热量、营养素与训练目标均由您自主设定。若存在明显低体重或持续餐后肠胃不适，建议在医生或专业营养师指导下设定目标。</p>
+      </div>
+
+      <!-- 4 项核心指标卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs text-slate-500 flex items-center gap-1.5 mb-1.5">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-brand-600"></i> 本周已完成训练
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${weekStats.count} <span class="text-xs font-normal text-slate-400">次</span></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs text-slate-500 flex items-center gap-1.5 mb-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600"></i> 本周累计容量
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${weekStats.volume.toLocaleString()} <span class="text-xs font-normal text-slate-400">kg</span></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs text-slate-500 flex items-center gap-1.5 mb-1.5">
+            <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-600"></i> 最近体重记录
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${latestWeight ? latestWeight.weight : '--'} <span class="text-xs font-normal text-slate-400">kg</span></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs text-slate-500 flex items-center gap-1.5 mb-1.5">
+            <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i> 今日已记录热量
+          </div>
+          <div class="text-2xl font-bold text-slate-900">${Math.round(todayKcal)} <span class="text-xs font-normal text-slate-400">${targetKcal ? '/ ' + targetKcal : 'kcal'}</span></div>
+        </div>
+      </div>
+
+      <!-- 状态自检 + 体重趋势 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 今日状态自检卡片 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="heart-pulse" class="w-4 h-4 text-brand-600"></i> 今日状态自检
+            </h3>
+            <span class="text-xs text-slate-400">${today}</span>
+          </div>
+
+          ${showGentleAlert ? `
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <div>
+                <span class="font-semibold">通用恢复提示：</span>
+                您当前标记了${isGiUncomfortable ? '明显的肠胃不适' : ''}${isGiUncomfortable && (isLowSleep || isHighFatigue) ? '、' : ''}${isLowSleep ? '睡眠不足' : ''}${isLowSleep && isHighFatigue ? '或' : ''}${isHighFatigue ? '较高疲劳度' : ''}。建议优先安排休息、补充水分，或适当降低今日训练组数与重量，不必勉强打卡。
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">昨晚睡眠时长（小时）</label>
+              <input type="number" step="0.5" min="0" max="16" placeholder="例如 8" value="${checkin.sleep}"
+                onchange="updateCheckin('sleep', this.value)"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">主观疲劳度（1轻松 - 5极累）</label>
+              <select onchange="updateCheckin('fatigue', this.value)"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                ${[1,2,3,4,5].map(n => `<option value="${n}" ${Number(checkin.fatigue) === n ? 'selected' : ''}>${n} 分 ${n===1?'(精力充沛)':n===3?'(一般)':n===5?'(非常疲劳)':''}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">今日肠胃舒适度</label>
+            <div class="flex flex-wrap gap-2">
+              ${GI_OPTIONS.map(opt => {
+                const active = checkin.gi === opt.value;
+                return `<button onclick="updateCheckin('gi', '${opt.value}')" class="px-3 py-1.5 rounded-xl text-xs font-medium border transition ${active ? opt.color + ' ring-2 ring-offset-1 ring-slate-300' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">${opt.label}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 体重记录与折线图 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i> 体重变化趋势
+            </h3>
+            <div class="flex items-center gap-2">
+              <input id="quick-weight-input" type="number" step="0.1" placeholder="输入 kg" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <button onclick="addQuickWeight()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">记录</button>
+            </div>
+          </div>
+          ${renderWeightChartSVG()}
+          <p class="text-[11px] text-slate-400">建议在每周固定时间（如晨起空腹排便后）称重，观察周平均变化而非单日波动。</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateCheckin(field, val) {
+  const today = getTodayStr();
+  if (!state.dailyCheckins[today]) {
+    state.dailyCheckins[today] = { sleep: '', fatigue: 2, gi: '舒适', note: '' };
+  }
+  state.dailyCheckins[today][field] = val;
+  saveState();
+  renderCurrentTab();
+}
+
+function addQuickWeight() {
+  const input = document.getElementById('quick-weight-input');
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val < 20 || val > 250) {
+    showToast('请输入有效的体重数值（kg）', 'warn');
+    return;
+  }
+  const today = getTodayStr();
+  const idx = state.weightLogs.findIndex(w => w.date === today);
+  if (idx >= 0) state.weightLogs[idx].weight = val;
+  else state.weightLogs.push({ date: today, weight: val });
+  saveState();
+  showToast(`已记录今日体重：${val} kg`);
+  renderCurrentTab();
+}
+
+/**
+ * ============================================================================
+ * 6. 模块二：完整训练计划与执行器（完全可编辑）
+ * ============================================================================
+ */
+function renderWorkout() {
+  ensureCurrentSession();
+
+  const warmupDoneCount = state.warmups.filter(w => w.done).length;
+  const cooldownDoneCount = state.cooldowns.filter(c => c.done).length;
+
+  return `
+    <div class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">训练计划与执行</h2>
+          <p class="text-sm text-slate-500 mt-0.5">全身恢复训练模板（支持自由增删、替换与逐组记录）</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openTimerDrawer()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5">
+            <i data-lucide="timer" class="w-4 h-4 text-brand-600"></i> 组间计时器
+          </button>
+          <button onclick="openAddExerciseModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4 text-brand-600"></i> 添加动作
+          </button>
+          <button onclick="saveWorkoutSession()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> 保存本次训练
+          </button>
+        </div>
+      </div>
+
+      <!-- 一、全身动态热身清单 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">1</span>
+            <h3 class="font-bold text-slate-900 text-sm md:text-base">全身动态热身（8～10 分钟）</h3>
+          </div>
+          <span class="text-xs font-medium text-slate-500">${warmupDoneCount} / ${state.warmups.length}</span>
+        </div>
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${state.warmups.map((w, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-xl border transition ${w.done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-slate-200/80'}">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                <input type="checkbox" ${w.done ? 'checked' : ''} onchange="toggleWarmup(${idx})" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+                <div>
+                  <div class="text-sm font-medium ${w.done ? 'line-through text-slate-400' : 'text-slate-800'}">${w.name}</div>
+                  <div class="text-[11px] text-slate-500">${w.target}</div>
+                </div>
+              </label>
+              ${w.seconds ? `<button onclick="setTimerSeconds(${w.seconds}, true)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-brand-100 text-slate-600 hover:text-brand-700 text-xs" title="启动计时"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 二、正式力量训练列表 -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">2</span>
+            <h3 class="font-bold text-slate-900 text-base">正式力量训练（共 ${state.exercises.reduce((s, e) => s + Number(e.targetSets), 0)} 个正式组）</h3>
+          </div>
+        </div>
+
+        ${state.exercises.map((ex, exIdx) => {
+          const sets = state.currentSession[ex.id] || [];
+          const hasAlts = !!EXERCISE_ALTERNATIVES[ex.id];
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <!-- 动作头部 -->
+              <div class="p-4 md:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold">0${exIdx + 1}</span>
+                    <h4 class="font-bold text-slate-900 text-base">${ex.name}</h4>
+                    <span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-medium">${ex.targetSets} 组 × ${ex.repMin}～${ex.repMax} 次</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs">目标 RIR ${ex.targetRirMin}～${ex.targetRirMax}</span>
+                  </div>
+                  <p class="text-xs text-slate-500"><span class="font-semibold text-slate-700">专项热身：</span>${ex.warmupCue}</p>
+                  <p class="text-xs text-slate-500"><span class="font-semibold text-slate-700">动作与呼吸要点：</span>${ex.cue}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="setTimerSeconds(${ex.restSeconds}, true)" class="px-2.5 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold flex items-center gap-1">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i> ${ex.restSeconds}s
+                  </button>
+                  ${hasAlts ? `<button onclick="openSwapModal('${ex.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">替换</button>` : ''}
+                  <button onclick="openEditExerciseModal('${ex.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="编辑动作">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="confirmDeleteExercise('${ex.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="删除动作">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 逐组记录表格 -->
+              <div class="p-4 space-y-2.5">
+                <div class="grid grid-cols-12 gap-2 text-[11px] font-semibold text-slate-400 px-1">
+                  <div class="col-span-2">组次</div>
+                  <div class="col-span-3">重量 (kg)</div>
+                  <div class="col-span-3">次数</div>
+                  <div class="col-span-2">RIR</div>
+                  <div class="col-span-2 text-center">完成</div>
+                </div>
+                ${sets.map((s, sIdx) => `
+                  <div class="grid grid-cols-12 gap-2 items-center p-1.5 rounded-xl transition ${s.done ? 'bg-emerald-50/70' : 'bg-slate-50/70'}">
+                    <div class="col-span-2 text-xs font-bold text-slate-600 pl-1.5">第 ${sIdx + 1} 组</div>
+                    <div class="col-span-3">
+                      <input type="number" step="0.5" placeholder="kg" value="${s.weight}"
+                        onchange="updateSetLog('${ex.id}', ${sIdx}, 'weight', this.value)"
+                        class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    </div>
+                    <div class="col-span-3">
+                      <input type="number" placeholder="${ex.repMin}-${ex.repMax}" value="${s.reps}"
+                        onchange="updateSetLog('${ex.id}', ${sIdx}, 'reps', this.value)"
+                        class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    </div>
+                    <div class="col-span-2">
+                      <input type="number" step="0.5" placeholder="${ex.targetRirMin}-${ex.targetRirMax}" value="${s.rir}"
+                        onchange="updateSetLog('${ex.id}', ${sIdx}, 'rir', this.value)"
+                        class="w-full px-2 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    </div>
+                    <div class="col-span-2 flex justify-center">
+                      <button onclick="toggleSetDone('${ex.id}', ${sIdx}, ${ex.restSeconds})"
+                        class="w-10 h-9 rounded-lg flex items-center justify-center transition ${s.done ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-slate-300 text-slate-400 hover:border-brand-500'}">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </section>
+
+      <!-- 三、训练后放松拉伸清单 -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">3</span>
+            <h3 class="font-bold text-slate-900 text-sm md:text-base">训练后放松与拉伸</h3>
+          </div>
+          <span class="text-xs font-medium text-slate-500">${cooldownDoneCount} / ${state.cooldowns.length}</span>
+        </div>
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${state.cooldowns.map((c, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-xl border transition ${c.done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-slate-200/80'}">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCooldown(${idx})" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+                <div>
+                  <div class="text-sm font-medium ${c.done ? 'line-through text-slate-400' : 'text-slate-800'}">${c.name}</div>
+                  <div class="text-[11px] text-slate-500">${c.target}</div>
+                </div>
+              </label>
+              ${c.seconds ? `<button onclick="setTimerSeconds(${c.seconds}, true)" class="p-1.5 rounded-lg bg-slate-100 hover:bg-brand-100 text-slate-600 hover:text-brand-700 text-xs" title="启动计时"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function toggleWarmup(idx) {
+  state.warmups[idx].done = !state.warmups[idx].done;
+  saveState();
+  renderCurrentTab();
+}
+
+function toggleCooldown(idx) {
+  state.cooldowns[idx].done = !state.cooldowns[idx].done;
+  saveState();
+  renderCurrentTab();
+}
+
+function updateSetLog(exId, setIdx, field, val) {
+  state.currentSession[exId][setIdx][field] = val;
+  saveState();
+}
+
+function toggleSetDone(exId, setIdx, restSeconds) {
+  const s = state.currentSession[exId][setIdx];
+  s.done = !s.done;
+  saveState();
+  renderCurrentTab();
+  if (s.done && restSeconds) {
+    setTimerSeconds(restSeconds, true);
+  }
+}
+
+function saveWorkoutSession() {
+  let totalVolume = 0;
+  let completedSets = 0;
+  const recordedExercises = [];
+
+  state.exercises.forEach(ex => {
+    const sets = (state.currentSession[ex.id] || []).filter(s => s.done || (s.weight && s.reps));
+    if (sets.length > 0) {
+      const cleanSets = sets.map(s => {
+        const w = parseFloat(s.weight) || 0;
+        const r = parseInt(s.reps) || 0;
+        const rir = s.rir !== '' ? parseFloat(s.rir) : null;
+        totalVolume += w * r;
+        completedSets++;
+        return { weight: w, reps: r, rir };
+      });
+      recordedExercises.push({ id: ex.id, name: ex.name, sets: cleanSets });
+    }
+  });
+
+  if (completedSets === 0) {
+    showToast('请先填写并勾选至少一组训练数据', 'warn');
+    return;
+  }
+
+  state.workoutHistory.unshift({
+    id: 'wo_' + Date.now(),
+    date: getTodayStr(),
+    timestamp: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+    totalVolume: Math.round(totalVolume),
+    setsCount: completedSets,
+    exercises: recordedExercises
+  });
+
+  // 重置勾选状态，保留重量方便下次参考
+  state.warmups.forEach(w => w.done = false);
+  state.cooldowns.forEach(c => c.done = false);
+  Object.keys(state.currentSession).forEach(k => {
+    state.currentSession[k].forEach(s => s.done = false);
+  });
+
+  saveState();
+  showToast(`训练已归档！本次共 ${completedSets} 组，总容量 ${Math.round(totalVolume)} kg`);
+  renderCurrentTab();
+}
+
+// 动作替换弹窗
+function openSwapModal(exId) {
+  const alts = EXERCISE_ALTERNATIVES[exId] || [];
+  const ex = state.exercises.find(e => e.id === exId);
+  const body = `
+    <p class="text-xs text-slate-500 mb-3">当前动作：<strong class="text-slate-800">${ex.name}</strong>。点击下方替代动作即可一键替换到当前模板：</p>
+    <div class="space-y-2.5">
+      ${alts.map(a => `
+        <button onclick="applySwap('${exId}', '${a.name}')" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50/40 transition">
+          <div class="font-bold text-slate-900 text-sm">${a.name}</div>
+          <div class="text-xs text-slate-500 mt-1">${a.desc}</div>
+        </button>
+      `).join('')}
+    </div>
+  `;
+  openModal('动作替换库', body);
+}
+
+function applySwap(exId, newName) {
+  const ex = state.exercises.find(e => e.id === exId);
+  if (ex) {
+    ex.name = newName;
+    saveState();
+    closeModal();
+    showToast(`已替换为：${newName}`);
+    renderCurrentTab();
+  }
+}
+
+// 添加 / 编辑动作弹窗
+function openAddExerciseModal() {
+  openEditExerciseModal(null);
+}
+
+function openEditExerciseModal(exId) {
+  const ex = exId ? state.exercises.find(e => e.id === exId) : {
+    id: 'ex_' + Date.now(), name: '', warmupCue: '轻重量 × 8～10 次', targetSets: 2, repMin: 8, repMax: 12, targetRirMin: 2, targetRirMax: 4, restSeconds: 120, cue: '控制动作节奏，发力呼气、还原吸气。'
+  };
+  const body = `
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">动作名称</label>
+        <input id="ed-name" type="text" value="${ex.name}" placeholder="例如：哑铃肩推" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">目标组数</label>
+          <input id="ed-sets" type="number" min="1" max="10" value="${ex.targetSets}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">次数下限</label>
+          <input id="ed-rmin" type="number" min="1" value="${ex.repMin}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">次数上限</label>
+          <input id="ed-rmax" type="number" min="1" value="${ex.repMax}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">RIR 下限</label>
+          <input id="ed-rirmin" type="number" min="0" max="6" value="${ex.targetRirMin}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">RIR 上限</label>
+          <input id="ed-rirmax" type="number" min="0" max="6" value="${ex.targetRirMax}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">休息(秒)</label>
+          <input id="ed-rest" type="number" step="15" value="${ex.restSeconds}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">专项热身提示</label>
+        <input id="ed-warm" type="text" value="${ex.warmupCue}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">动作与呼吸要点</label>
+        <textarea id="ed-cue" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${ex.cue}</textarea>
+      </div>
+    </div>
+  `;
+  const footer = `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+    <button onclick="saveExerciseEdit('${exId || ''}', '${ex.id}')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">保存</button>
+  `;
+  openModal(exId ? '编辑训练动作' : '添加训练动作', body, footer);
+}
+
+function saveExerciseEdit(existingId, newId) {
+  const name = document.getElementById('ed-name').value.trim();
+  if (!name) { showToast('请输入动作名称', 'warn'); return; }
+  const obj = {
+    id: existingId || newId,
+    name,
+    targetSets: Math.max(1, parseInt(document.getElementById('ed-sets').value) || 2),
+    repMin: Math.max(1, parseInt(document.getElementById('ed-rmin').value) || 8),
+    repMax: Math.max(1, parseInt(document.getElementById('ed-rmax').value) || 12),
+    targetRirMin: parseInt(document.getElementById('ed-rirmin').value) || 2,
+    targetRirMax: parseInt(document.getElementById('ed-rirmax').value) || 4,
+    restSeconds: parseInt(document.getElementById('ed-rest').value) || 120,
+    warmupCue: document.getElementById('ed-warm').value.trim(),
+    cue: document.getElementById('ed-cue').value.trim(),
+  };
+  if (existingId) {
+    const idx = state.exercises.findIndex(e => e.id === existingId);
+    if (idx >= 0) state.exercises[idx] = obj;
+  } else {
+    state.exercises.push(obj);
+  }
+  saveState();
+  closeModal();
+  showToast('动作已保存');
+  renderCurrentTab();
+}
+
+function confirmDeleteExercise(exId) {
+  const ex = state.exercises.find(e => e.id === exId);
+  openModal('确认删除动作', `<p>确定要从当前模板中移除 <strong>${ex.name}</strong> 吗？（不会删除已归档的历史训练记录）</p>`, `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+    <button onclick="deleteExercise('${exId}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">确认删除</button>
+  `);
+}
+
+function deleteExercise(exId) {
+  state.exercises = state.exercises.filter(e => e.id !== exId);
+  delete state.currentSession[exId];
+  saveState();
+  closeModal();
+  showToast('已移除该动作');
+  renderCurrentTab();
+}
+
+/**
+ * ============================================================================
+ * 7. 模块三：通用科学渐进辅助（Epley 1RM + 双向渐进 + 4周参考表）
+ * ============================================================================
+ */
+function calcEpley1RM(weight, reps) {
+  if (!weight || !reps) return 0;
+  if (reps === 1) return weight;
+  return weight * (1 + reps / 30);
+}
+
+function getExerciseHistoryData(exId) {
+  const records = [];
+  [...state.workoutHistory].reverse().forEach(wo => {
+    const found = wo.exercises.find(e => e.id === exId);
+    if (found && found.sets.length > 0) {
+      let max1RM = 0;
+      let vol = 0;
+      found.sets.forEach(s => {
+        vol += s.weight * s.reps;
+        const rm = calcEpley1RM(s.weight, s.reps);
+        if (rm > max1RM) max1RM = rm;
+      });
+      records.push({ date: wo.date, sets: found.sets, max1RM: Number(max1RM.toFixed(1)), volume: Math.round(vol) });
+    }
+  });
+  return records;
+}
+
+function getDoubleProgressionHint(ex, records) {
+  if (!records.length) {
+    return {
+      status: 'neutral',
+      title: '尚无历史记录',
+      text: '完成并保存至少一次该动作的训练后，系统将自动比对您的自定次数区间与 RIR 目标，提供双向渐进参考。'
+    };
+  }
+  const last = records[records.length - 1];
+  const allHitMax = last.sets.every(s => s.reps >= ex.repMax);
+  const anyBelowMin = last.sets.some(s => s.reps < ex.repMin);
+  const anyRirTooLow = last.sets.some(s => s.rir !== null && s.rir < ex.targetRirMin);
+
+  if (allHitMax && !anyRirTooLow) {
+    const refWeight = last.sets[0]?.weight || 0;
+    const nextLow = (refWeight * 1.02).toFixed(1);
+    const nextHigh = (refWeight * 1.05).toFixed(1);
+    return {
+      status: 'up',
+      title: '已达自定次数上限（可参考小幅递增）',
+      text: `最近一次（${last.date}）全部正式组均达到 ${ex.repMax} 次且未低于目标 RIR。下次训练可先稳固动作标准度，或按 2%～5% 幅度小幅上调重量${refWeight > 0 ? `（参考区间：约 ${nextLow}～${nextHigh} kg）` : ''}。`
+    };
+  }
+  if (anyBelowMin || anyRirTooLow) {
+    return {
+      status: 'hold',
+      title: '建议维持当前重量，优先稳固次数与动作',
+      text: `最近一次（${last.date}）部分组次未达次数下限（${ex.repMin} 次）或实际 RIR 偏低。建议保持当前重量，优先把动作标准度、呼吸节奏和完成次数做稳。`
+    };
+  }
+  return {
+    status: 'progress',
+    title: '处于良性积累区间（优先增加次数）',
+    text: `最近一次（${last.date}）完成次数位于 ${ex.repMin}～${ex.repMax} 次之间。下次训练可继续使用当前重量，尝试每组多完成 1 次，直至全部正式组稳定达到 ${ex.repMax} 次。`
+  };
+}
+
+function render1RMChartSVG(records) {
+  if (records.length < 2) {
+    return `<div class="h-44 flex flex-col items-center justify-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
+      <p>该动作累计记录至少 2 次后，将绘制估算 1RM（Epley 公式）变化曲线</p>
+    </div>`;
+  }
+  const vals = records.map(r => r.max1RM);
+  const minV = Math.min(...vals) * 0.95;
+  const maxV = Math.max(...vals) * 1.05;
+  const range = maxV - minV || 1;
+  const width = 520, height = 160, padX = 34, padY = 22;
+
+  const pts = records.map((r, i) => ({
+    x: padX + (i / (records.length - 1)) * (width - padX * 2),
+    y: height - padY - ((r.max1RM - minV) / range) * (height - padY * 2),
+    ...r
+  }));
+  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="w-full h-44 overflow-visible">
+      <path d="${d}" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      ${pts.map(p => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#fff" stroke="#4f46e5" stroke-width="2.5" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10" fill="#312e81" font-weight="600">${p.max1RM}kg</text>
+        <text x="${p.x.toFixed(1)}" y="${height - 4}" text-anchor="middle" font-size="9" fill="#94a3b8">${p.date.slice(5)}</text>
+      `).join('')}
+    </svg>
+  `;
+}
+
+function renderProgression() {
+  const ex = state.exercises.find(e => e.id === state.selectedExerciseId) || state.exercises[0];
+  const records = ex ? getExerciseHistoryData(ex.id) : [];
+  const hint = ex ? getDoubleProgressionHint(ex, records) : null;
+
+  const hintStyle = hint?.status === 'up'
+    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+    : hint?.status === 'hold'
+    ? 'bg-amber-50 border-amber-200 text-amber-900'
+    : 'bg-slate-50 border-slate-200 text-slate-800';
+
+  return `
+    <div class="space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">科学渐进与历史分析</h2>
+        <p class="text-sm text-slate-500 mt-0.5">基于通用双向渐进（Double Progression）与 Epley 估算 1RM 数学模型</p>
+      </div>
+
+      <!-- 动作选择与分析卡片 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="font-bold text-slate-900">动作进度追踪</h3>
+          <select onchange="state.selectedExerciseId = this.value; saveState(); renderCurrentTab();"
+            class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            ${state.exercises.map(e => `<option value="${e.id}" ${ex && e.id === ex.id ? 'selected' : ''}>${e.name}</option>`).join('')}
+          </select>
+        </div>
+
+        ${hint ? `
+          <div class="p-4 rounded-xl border ${hintStyle} text-xs leading-relaxed">
+            <div class="font-bold text-sm mb-1">${hint.title}</div>
+            <p>${hint.text}</p>
+          </div>
+        ` : ''}
+
+        ${render1RMChartSVG(records)}
+      </div>
+
+      <!-- 四周通用强度渐进参考表（可编辑） -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900 text-base">四周恢复期通用强度参考表</h3>
+          <span class="text-xs text-slate-400">点击单元格可直接编辑</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2.5 px-2">周次</th>
+                <th class="py-2.5 px-2">每周频率</th>
+                <th class="py-2.5 px-2">每动作组数</th>
+                <th class="py-2.5 px-2">目标 RIR</th>
+                <th class="py-2.5 px-2">备注</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${state.weeklyPlan.map((row, idx) => `
+                <tr>
+                  <td class="py-2.5 px-2 font-semibold text-slate-800">${row.week}</td>
+                  <td class="py-2.5 px-2"><input value="${row.freq}" onchange="updateWeeklyPlan(${idx}, 'freq', this.value)" class="w-20 bg-transparent border-b border-transparent focus:border-brand-500 focus:outline-none" /></td>
+                  <td class="py-2.5 px-2"><input value="${row.sets}" onchange="updateWeeklyPlan(${idx}, 'sets', this.value)" class="w-24 bg-transparent border-b border-transparent focus:border-brand-500 focus:outline-none" /></td>
+                  <td class="py-2.5 px-2"><input value="${row.rir}" onchange="updateWeeklyPlan(${idx}, 'rir', this.value)" class="w-16 bg-transparent border-b border-transparent focus:border-brand-500 focus:outline-none font-semibold text-brand-700" /></td>
+                  <td class="py-2.5 px-2"><input value="${row.note}" onchange="updateWeeklyPlan(${idx}, 'note', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-brand-500 focus:outline-none text-slate-500" /></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 历史训练归档 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+        <h3 class="font-bold text-slate-900 text-base">历史训练记录（${state.workoutHistory.length} 次）</h3>
+        ${state.workoutHistory.length === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">暂无已保存的训练记录</p>` : `
+          <div class="space-y-3">
+            ${state.workoutHistory.slice(0, 10).map(wo => `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="font-bold text-slate-800 text-sm">${wo.date} <span class="text-xs font-normal text-slate-400">${wo.timestamp}</span></div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold text-brand-700">总容量 ${wo.totalVolume} kg · ${wo.setsCount} 组</span>
+                    <button onclick="deleteWorkoutHistory('${wo.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${wo.exercises.map(e => `
+                    <span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600">
+                      ${e.name}: ${e.sets.map(s => `${s.weight}kg×${s.reps}`).join(' / ')}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function updateWeeklyPlan(idx, field, val) {
+  state.weeklyPlan[idx][field] = val;
+  saveState();
+}
+
+function deleteWorkoutHistory(id) {
+  state.workoutHistory = state.workoutHistory.filter(w => w.id !== id);
+  saveState();
+  showToast('已删除该条训练记录');
+  renderCurrentTab();
+}
+
+/**
+ * ============================================================================
+ * 8. 模块四：每日饮食与肠胃耐受日志
+ * ============================================================================
+ */
+function renderNutrition() {
+  const d = state.selectedDate;
+  const meals = state.nutritionLogs[d] || [];
+  const totals = meals.reduce((acc, m) => ({
+    kcal: acc.kcal + (Number(m.kcal) || 0),
+    c: acc.c + (Number(m.c) || 0),
+    p: acc.p + (Number(m.p) || 0),
+    f: acc.f + (Number(m.f) || 0),
+  }), { kcal: 0, c: 0, p: 0, f: 0 });
+
+  const t = state.nutritionTargets;
+  const pct = (val, target) => target > 0 ? Math.min(100, Math.round((val / target) * 100)) : 0;
+
+  return `
+    <div class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">每日饮食与肠胃耐受日志</h2>
+          <p class="text-sm text-slate-500 mt-0.5">记录进食内容、时间间隔与餐后肠胃反应，寻找最适合自己的饮食节奏</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="date" value="${d}" onchange="state.selectedDate = this.value; saveState(); renderCurrentTab();"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button onclick="openAddMealModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> 记录一餐
+          </button>
+        </div>
+      </div>
+
+      <!-- 自主目标设定 + 实时汇总进度条 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900 text-sm md:text-base">当日摄入汇总与自主目标</h3>
+          <button onclick="openTargetModal()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 自定义每日目标
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          ${[
+            { label: '总热量 (kcal)', val: Math.round(totals.kcal), target: t.kcal, bar: 'bg-slate-800' },
+            { label: '碳水化合物 (g)', val: totals.c.toFixed(1), target: t.carbs, bar: 'bg-amber-500' },
+            { label: '蛋白质 (g)', val: totals.p.toFixed(1), target: t.protein, bar: 'bg-brand-600' },
+            { label: '脂肪 (g)', val: totals.f.toFixed(1), target: t.fat, bar: 'bg-indigo-500' },
+          ].map(item => `
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">${item.label}</span>
+                <span class="font-bold text-slate-800">${item.val} <span class="font-normal text-slate-400">/ ${item.target || '未设'}</span></span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${item.bar} transition-all duration-300" style="width: ${pct(Number(item.val), Number(item.target))}%"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- 当日餐次列表 -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+        <h3 class="font-bold text-slate-900 text-base">${d} 进食记录（${meals.length} 条）</h3>
+        ${meals.length === 0 ? `
+          <div class="py-8 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            当日暂无饮食记录，点击右上角「记录一餐」开始添加
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            ${meals.map(m => {
+              const giObj = GI_OPTIONS.find(g => g.value === m.gi) || GI_OPTIONS[0];
+              return `
+                <div class="p-3.5 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-semibold">${m.mealType}</span>
+                      <span class="font-bold text-slate-800 text-sm">${m.foodName}</span>
+                      ${m.time ? `<span class="text-xs text-slate-400">${m.time}</span>` : ''}
+                      ${m.workoutGap ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">${m.workoutGap}</span>` : ''}
+                      <span class="text-[11px] px-2 py-0.5 rounded-md border ${giObj.color}">肠胃：${m.gi}</span>
+                    </div>
+                    <div class="text-xs text-slate-500">
+                      ${Math.round(m.kcal)} kcal · 碳水 ${m.c}g · 蛋白 ${m.p}g · 脂肪 ${m.f}g
+                      ${m.note ? `<span class="ml-2 text-slate-400">备注：${m.note}</span>` : ''}
+                    </div>
+                  </div>
+                  <button onclick="deleteMeal('${d}', '${m.id}')" class="self-end sm:self-center p-1.5 text-slate-400 hover:text-rose-600">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+
+      <!-- 通用饮食节奏与消化科普小贴士 -->
+      <div class="bg-slate-100/80 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+        <div class="font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i> 通用饮食节奏参考要点
+        </div>
+        <p>• <strong>少食多餐：</strong>相比单餐过量进食，将全天营养分散到 3 正餐 + 1～2 次温和加餐，通常更利于胃肠耐受。</p>
+        <p>• <strong>训练前消化间隔：</strong>正餐与力量训练之间一般建议留出 1.5～2 小时消化时间，减少俯身动作时的胃部压迫感。</p>
+        <p>• <strong>观察食物规律：</strong>持续记录“餐后肠胃标记”，有助于识别特定食材（如含乳糖乳制品、高脂油炸食物、冰饮等）与不适反应之间的关联。</p>
+      </div>
+    </div>
+  `;
+}
+
+// 自定义每日营养目标弹窗（含自动热量换算器）
+function openTargetModal() {
+  const t = state.nutritionTargets;
+  const body = `
+    <div class="space-y-3">
+      <p class="text-xs text-slate-500">输入碳水、蛋白质和脂肪克数后，下方将按通用系数（碳水×4 + 蛋白×4 + 脂肪×9）自动换算总热量。</p>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">碳水 (g)</label>
+          <input id="tg-c" type="number" value="${t.carbs}" oninput="calcTargetKcal()" placeholder="例如 300" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">蛋白质 (g)</label>
+          <input id="tg-p" type="number" value="${t.protein}" oninput="calcTargetKcal()" placeholder="例如 95" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">脂肪 (g)</label>
+          <input id="tg-f" type="number" value="${t.fat}" oninput="calcTargetKcal()" placeholder="例如 60" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">每日目标总热量 (kcal)</label>
+        <input id="tg-kcal" type="number" value="${t.kcal}" placeholder="自动换算或手动填写" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-800" />
+      </div>
+    </div>
+  `;
+  const footer = `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+    <button onclick="saveNutritionTargets()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">保存目标</button>
+  `;
+  openModal('自定义每日营养目标', body, footer);
+}
+
+function calcTargetKcal() {
+  const c = parseFloat(document.getElementById('tg-c').value) || 0;
+  const p = parseFloat(document.getElementById('tg-p').value) || 0;
+  const f = parseFloat(document.getElementById('tg-f').value) || 0;
+  if (c || p || f) {
+    document.getElementById('tg-kcal').value = Math.round(c * 4 + p * 4 + f * 9);
+  }
+}
+
+function saveNutritionTargets() {
+  state.nutritionTargets = {
+    kcal: document.getElementById('tg-kcal').value,
+    carbs: document.getElementById('tg-c').value,
+    protein: document.getElementById('tg-p').value,
+    fat: document.getElementById('tg-f').value,
+  };
+  saveState();
+  closeModal();
+  showToast('已更新每日营养目标');
+  renderCurrentTab();
+}
+
+// 记录一餐弹窗（带食材库搜索）
+function openAddMealModal() {
+  const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  const body = `
+    <div class="space-y-3.5">
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">快速搜索常见食材（点击自动填入）</label>
+        <input id="food-search" type="text" oninput="filterFoodDB(this.value)" placeholder="搜索：米饭、鸡胸肉、蛋白粉、香蕉..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm mb-2" />
+        <div id="food-db-list" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
+          ${FOOD_DB.map((f, idx) => `<button type="button" onclick="pickFood(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 text-slate-700 text-xs transition">${f.name} (${f.unit})</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">餐次</label>
+          <select id="ml-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            ${MEAL_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">进食时间</label>
+          <input id="ml-time" type="time" value="${nowTime}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">食物名称与份量</label>
+        <input id="ml-name" type="text" placeholder="例如：熟白米饭 200g + 鸡胸肉 100g" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      </div>
+
+      <div class="grid grid-cols-4 gap-2">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">热量 kcal</label>
+          <input id="ml-kcal" type="number" placeholder="0" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">碳水 g</label>
+          <input id="ml-c" type="number" step="0.1" placeholder="0" oninput="autoCalcMealKcal()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">蛋白 g</label>
+          <input id="ml-p" type="number" step="0.1" placeholder="0" oninput="autoCalcMealKcal()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">脂肪 g</label>
+          <input id="ml-f" type="number" step="0.1" placeholder="0" oninput="autoCalcMealKcal()" class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">餐后肠胃耐受</label>
+          <select id="ml-gi" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            ${GI_OPTIONS.map(g => `<option value="${g.value}">${g.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">与训练间隔（可选）</label>
+          <input id="ml-gap" type="text" placeholder="如：练前 2 小时" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">备注（可选）</label>
+        <input id="ml-note" type="text" placeholder="如：温水冲泡、清淡少油..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      </div>
+    </div>
+  `;
+  const footer = `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+    <button onclick="saveMealLog()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">添加记录</button>
+  `;
+  openModal('记录饮食与肠胃反应', body, footer);
+}
+
+function filterFoodDB(keyword) {
+  const kw = keyword.trim().toLowerCase();
+  const list = document.getElementById('food-db-list');
+  list.innerHTML = FOOD_DB.map((f, idx) => {
+    if (kw && !f.name.toLowerCase().includes(kw)) return '';
+    return `<button type="button" onclick="pickFood(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 text-slate-700 text-xs transition">${f.name} (${f.unit})</button>`;
+  }).join('');
+}
+
+function pickFood(idx) {
+  const f = FOOD_DB[idx];
+  document.getElementById('ml-name').value = `${f.name} (${f.unit})`;
+  document.getElementById('ml-kcal').value = f.kcal;
+  document.getElementById('ml-c').value = f.c;
+  document.getElementById('ml-p').value = f.p;
+  document.getElementById('ml-f').value = f.f;
+}
+
+function autoCalcMealKcal() {
+  const c = parseFloat(document.getElementById('ml-c').value) || 0;
+  const p = parseFloat(document.getElementById('ml-p').value) || 0;
+  const f = parseFloat(document.getElementById('ml-f').value) || 0;
+  document.getElementById('ml-kcal').value = Math.round(c * 4 + p * 4 + f * 9);
+}
+
+function saveMealLog() {
+  const name = document.getElementById('ml-name').value.trim();
+  if (!name) { showToast('请输入食物名称', 'warn'); return; }
+  const d = state.selectedDate;
+  if (!state.nutritionLogs[d]) state.nutritionLogs[d] = [];
+  state.nutritionLogs[d].push({
+    id: 'ml_' + Date.now(),
+    mealType: document.getElementById('ml-type').value,
+    time: document.getElementById('ml-time').value,
+    foodName: name,
+    kcal: parseFloat(document.getElementById('ml-kcal').value) || 0,
+    c: parseFloat(document.getElementById('ml-c').value) || 0,
+    p: parseFloat(document.getElementById('ml-p').value) || 0,
+    f: parseFloat(document.getElementById('ml-f').value) || 0,
+    gi: document.getElementById('ml-gi').value,
+    workoutGap: document.getElementById('ml-gap').value.trim(),
+    note: document.getElementById('ml-note').value.trim(),
+  });
+  saveState();
+  closeModal();
+  showToast('已记录本餐饮食');
+  renderCurrentTab();
+}
+
+function deleteMeal(dateStr, id) {
+  state.nutritionLogs[dateStr] = (state.nutritionLogs[dateStr] || []).filter(m => m.id !== id);
+  saveState();
+  showToast('已删除该条饮食记录');
+  renderCurrentTab();
+}
+
+/**
+ * ============================================================================
+ * 9. 模块五：数据管理与导出（JSON 备份 + 综合文本/CSV 报告）
+ * ============================================================================
+ */
+function renderData() {
+  return `
+    <div class="space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">数据管理与导出</h2>
+        <p class="text-sm text-slate-500 mt-0.5">所有数据均保存在当前浏览器本地（localStorage），支持随时备份与导出报告</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 导出报告给医生/营养师或复盘 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-slate-900">导出综合汇总报告（TXT / CSV）</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">一键生成包含体重变化、训练记录、每日饮食与餐后肠胃反应的清晰报告，方便个人复盘或就诊/咨询营养师时提供参考。</p>
+          <div class="flex gap-2 pt-1">
+            <button onclick="exportSummaryText()" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">导出文本报告 (.txt)</button>
+            <button onclick="exportCSV()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">导出饮食肠胃表 (.csv)</button>
+          </div>
+        </div>
+
+        <!-- JSON 完整备份与恢复 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-slate-900">完整数据备份与恢复（JSON）</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">更换设备或清理浏览器缓存前，建议导出 JSON 备份文件；需要恢复时直接导入即可。</p>
+          <div class="flex gap-2 pt-1">
+            <button onclick="exportJSON()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">导出 JSON 备份</button>
+            <label class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold text-center cursor-pointer">
+              导入 JSON 恢复
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 重置选项 -->
+      <div class="bg-white p-5 rounded-2xl border border-rose-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-rose-700 text-sm">恢复默认初始模板</h3>
+          <p class="text-xs text-slate-500 mt-0.5">清空当前所有本地记录并重置为初始状态（操作不可撤销，请先导出备份）。</p>
+        </div>
+        <button onclick="confirmResetAll()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 shrink-0">重置所有数据</button>
+      </div>
+    </div>
+  `;
+}
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportJSON() {
+  downloadFile(`fitness_backup_${getTodayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
+  showToast('已导出 JSON 完整备份');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      state = { ...getInitialState(), ...parsed };
+      saveState();
+      showToast('数据已成功恢复！');
+      renderCurrentTab();
+    } catch (err) {
+      showToast('文件格式无效，导入失败', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportSummaryText() {
+  let lines = [];
+  lines.push(`=== 力量训练与饮食肠胃汇总报告（生成日期：${getTodayStr()}） ===\n`);
+
+  lines.push(`【一、体重记录】`);
+  if (state.weightLogs.length === 0) lines.push('暂无记录');
+  else [...state.weightLogs].sort((a, b) => a.date.localeCompare(b.date)).forEach(w => lines.push(`${w.date}: ${w.weight} kg`));
+
+  lines.push(`\n【二、训练历史（共 ${state.workoutHistory.length} 次）】`);
+  state.workoutHistory.forEach(wo => {
+    lines.push(`${wo.date} ${wo.timestamp} | 总容量: ${wo.totalVolume} kg | 组数: ${wo.setsCount}`);
+    wo.exercises.forEach(e => {
+      lines.push(`  - ${e.name}: ${e.sets.map(s => `${s.weight}kg×${s.reps}(RIR:${s.rir ?? '-'})`).join(', ')}`);
+    });
+  });
+
+  lines.push(`\n【三、饮食与餐后肠胃耐受日志】`);
+  Object.keys(state.nutritionLogs).sort().reverse().forEach(d => {
+    const meals = state.nutritionLogs[d];
+    if (!meals.length) return;
+    const kcal = Math.round(meals.reduce((s, m) => s + (Number(m.kcal) || 0), 0));
+    lines.push(`\n日期：${d}（当日总热量约 ${kcal} kcal）`);
+    meals.forEach(m => {
+      lines.push(`  [${m.mealType} ${m.time || ''}] ${m.foodName} | ${Math.round(m.kcal)}kcal (C:${m.c} P:${m.p} F:${m.f}) | 肠胃:${m.gi} ${m.note ? '| 备注:' + m.note : ''}`);
+    });
+  });
+
+  downloadFile(`训练饮食肠胃报告_${getTodayStr()}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+  showToast('已导出综合文本报告');
+}
+
+function exportCSV() {
+  const rows = [['日期', '餐次', '时间', '食物', '热量(kcal)', '碳水(g)', '蛋白(g)', '脂肪(g)', '肠胃耐受', '与训练间隔', '备注']];
+  Object.keys(state.nutritionLogs).sort().reverse().forEach(d => {
+    (state.nutritionLogs[d] || []).forEach(m => {
+      rows.push([d, m.mealType, m.time, m.foodName, m.kcal, m.c, m.p, m.f, m.gi, m.workoutGap, m.note].map(v => `"${String(v || '').replace(/"/g, '""')}"`));
+    });
+  });
+  const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+  downloadFile(`饮食与肠胃记录_${getTodayStr()}.csv`, csvContent, 'text/csv;charset=utf-8');
+  showToast('已导出 CSV 表格');
+}
+
+function confirmResetAll() {
+  openModal('确认重置所有数据', '<p class="text-rose-700">此操作将清空所有历史训练、体重、饮食与肠胃记录，并恢复默认训练模板。确定继续吗？</p>', `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-medium">取消</button>
+    <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">确认重置</button>
+  `);
+}
+
+function resetAllData() {
+  localStorage.removeItem(STORAGE_KEY);
+  state = getInitialState();
+  saveState();
+  closeModal();
+  showToast('已恢复默认初始状态');
+  renderNav();
+  renderCurrentTab();
+}
+
+/**
+ * ============================================================================
+ * 10. 应用初始化
+ * ============================================================================
+ */
+window.addEventListener('DOMContentLoaded', () => {
+  renderNav();
+  renderCurrentTab();
+  updateTimerUI();
+});
+</script>
+</body>
+</html>
